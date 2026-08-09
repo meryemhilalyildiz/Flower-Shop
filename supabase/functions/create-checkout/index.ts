@@ -17,6 +17,7 @@ serve(async (req) => {
     console.log('Received request:', { buyer, basketItems, orderId });
 
     const stripeSecretKey = Deno.env.get('STRIPE_SECRET_KEY');
+    const frontendUrl = Deno.env.get('FRONTEND_URL') || 'http://localhost:5173';
 
     if (!stripeSecretKey) {
       throw new Error('Stripe API key bulunamadı');
@@ -46,8 +47,8 @@ serve(async (req) => {
       payment_method_types: ['card'],
       line_items: lineItems,
       mode: 'payment',
-      success_url: 'http://localhost:5173/#/siparis-tamamlandi/' + orderId,
-      cancel_url: 'http://localhost:5173/#/odeme',
+      success_url: `${frontendUrl}/#/siparis-tamamlandi/${orderId}`,
+      cancel_url: `${frontendUrl}/#/odeme`,
       customer_email: buyer.email,
       metadata: {
         buyer_id: buyer.id,
