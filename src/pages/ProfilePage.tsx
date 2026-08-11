@@ -198,6 +198,9 @@ export default function ProfilePage() {
           .eq('id', user.id)
           .maybeSingle();
 
+        console.log('Profil verisi:', profileData); // Debug için
+        console.log('Kullanıcı ID:', user.id); // Debug için
+
         if (profileData) {
           if (profileData.full_name) {
             setUserName(profileData.full_name);
@@ -205,8 +208,10 @@ export default function ProfilePage() {
           if (profileData.phone) {
             setUserPhone(profileData.phone);
           }
-          if (profileData.role === 'admin') {
+          console.log('Kullanıcı rolü:', profileData.role); // Debug için
+          if (profileData.role === 'admin' || profileData.role === 'super_admin') {
             setIsAdmin(true);
+            console.log('Admin yetkisi verildi'); // Debug için
           }
         }
 
@@ -315,7 +320,7 @@ export default function ProfilePage() {
           {/* 🌸 Sadece Admin ise Admin Paneline Giriş Görünür */}
           {isAdmin && (
             <button
-              onClick={() => { window.location.hash = '#/admin/login'; }}
+              onClick={() => { window.location.hash = '#/admin/dashboard'; }}
               className="px-5 py-2.5 bg-white text-brand-800 rounded-2xl text-xs font-bold shadow-sm hover:bg-brand-50 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Shield className="w-4 h-4" /> Admin Paneline Git <ArrowRight className="w-3.5 h-3.5" />

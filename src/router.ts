@@ -54,6 +54,8 @@ function parseHash(): Route {
     if (parts[1] === 'kampanyalar') return { name: 'admin-campaigns' }; // 🌸 Kampanya rotası yakalanıyor
     if (parts[1] === 'duzenleme') return { name: 'admin-editor' };
     if (parts[1] === 'faq' || parts[1] === 'sss') return { name: 'admin-faq' }; // 👈 BU SATIRI EKLE
+    if (parts[1] === 'kullanicilar') return { name: 'admin-users' }; // 🌸 Master Admin - Kullanıcı Yönetimi
+    if (parts[1] === 'activity-logs') return { name: 'admin-activity-logs' }; // 🌸 Master Admin - Activity Logs
 }
   return { name: 'home' };
 }
@@ -122,6 +124,10 @@ export function routeToHash(route: Route): string {
       return '#/admin/duzenleme';
     case 'admin-faq':
       return '#/admin/faq';
+    case 'admin-users':
+      return '#/admin/kullanicilar';
+    case 'admin-activity-logs':
+      return '#/admin/activity-logs';
     default:
       return '#/';
   }

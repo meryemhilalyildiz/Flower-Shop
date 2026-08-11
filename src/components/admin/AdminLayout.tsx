@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Menu, RefreshCw, X, LogOut, Flower2, Store } from 'lucide-react';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
+import { useMasterAdminAuth } from '../../hooks/useMasterAdminAuth';
 import AdminSidebar from './AdminSidebar';
 import { supabase } from '../../supabaseClient';
 
@@ -22,10 +23,13 @@ const PAGE_TITLES: Record<string, string> = {
   'admin-campaigns': 'Kampanya & Banner',
   'admin-editor': 'Düzenleme',
   'admin-faq': 'S.S.S Yönetimi',
+  'admin-users': 'Kullanıcı Yönetimi',
+  'admin-activity-logs': 'Activity Logs',
 };
 
 export default function AdminLayout({ children, currentPage, navigate }: Props) {
   const { loading, profile, isAdmin } = useAdminAuth();
+  const { isMasterAdmin } = useMasterAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -35,7 +39,13 @@ export default function AdminLayout({ children, currentPage, navigate }: Props) 
     if (!profile || !isAdmin) {
       navigate({ name: 'home' });
     }
-  }, [loading, profile, isAdmin, navigate]);
+
+    // 🌸 Master admin sayfalarına erişim kontrolü
+    const masterAdminPages = ['admin-users', 'admin-activity-logs'];
+    if (masterAdminPages.includes(currentPage) && !isMasterAdmin) {
+      navigate({ name: 'admin-dashboard' });
+    }
+  }, [loading, profile, isAdmin, isMasterAdmin, currentPage, navigate]);
 
   // 🌸 Çıkış yapıldığında oturumu kapatıp doğrudan Anasayfa'ya yönlendirir
   const handleSignOut = async () => {
@@ -73,7 +83,12 @@ export default function AdminLayout({ children, currentPage, navigate }: Props) 
     <div className="min-h-screen bg-sand-50 flex">
       {/* Desktop sidebar */}
       <div className="hidden md:block sticky top-0 h-screen">
-        <AdminSidebar currentPage={currentPage} navigate={navigate} onSignOut={handleSignOut} />
+        <AdminSidebar 
+          currentPage={currentPage} 
+          navigate={navigate} 
+          onSignOut={handleSignOut} 
+          isMasterAdmin={isMasterAdmin} 
+        />
       </div>
 
       {/* Mobile sidebar */}
@@ -85,7 +100,8 @@ export default function AdminLayout({ children, currentPage, navigate }: Props) 
               currentPage={currentPage} 
               navigate={navigate} 
               onSignOut={handleSignOut}
-              onClose={() => setSidebarOpen(false)} 
+              onClose={() => setSidebarOpen(false)}
+              isMasterAdmin={isMasterAdmin} 
             />
           </div>
         </div>
