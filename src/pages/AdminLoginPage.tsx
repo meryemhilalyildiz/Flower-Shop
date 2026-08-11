@@ -45,6 +45,8 @@ export default function AdminLoginPage({ onLoginSuccess }: Props) {
       }
 
       const isAdmin = await checkAdminAccess(data.user.id);
+      console.log('Admin kontrolü sonucu:', isAdmin); // Debug için
+      
       if (!isAdmin) {
         await supabase.auth.signOut();
         setError('Bu alana erişim yetkiniz yok.');

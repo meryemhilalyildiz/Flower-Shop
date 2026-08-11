@@ -107,7 +107,9 @@ export type Route =
   | { name: 'admin-faq' }
   | { name: 'admin-shipping' }
   | { name: 'admin-wiki' }
-  |{name: 'admin-kargo-rota'}  
+  |{name: 'admin-kargo-rota'}
+  | { name: 'admin-users' } // Master Admin - Kullanıcı Yönetimi
+  | { name: 'admin-activity-logs' } // Master Admin - Activity Logs
   | { name: 'courier-portal', courierId?: string }
   | { name: 'courier-dashboard' }
   | { name: 'courier-delivered' }
@@ -147,6 +149,29 @@ export type CourierOrder = {
   recipient_email?: string;
   recipientName?: string;
   tracking_number?: string;
+};
+
+// =====================================================================
+// 🌸 MASTER ADMIN - KULLANICI YÖNETİMİ TİPLERİ
+// =====================================================================
+
+export type UserProfile = {
+  id: string;
+  email: string;
+  full_name?: string;
+  role: 'admin' | 'super_admin' | 'user';
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  last_login?: string;
+};
+
+export type UserStats = {
+  totalUsers: number;
+  adminCount: number;
+  superAdminCount: number;
+  activeUsers: number;
+  inactiveUsers: number;
 };
 
 // =====================================================================
@@ -364,4 +389,56 @@ export type ReviewStats = {
   averageRating: number;
   totalReviews: number;
   ratingDistribution: Record<number, number>; // {1: 5, 2: 3, 3: 10, 4: 20, 5: 30}
+};
+
+// =====================================================================
+// 🌸 ACTIVITY LOG TİPLERİ
+// =====================================================================
+
+export type ActivityLogAction =
+  | 'login'
+  | 'logout'
+  | 'order_created'
+  | 'order_updated'
+  | 'order_cancelled'
+  | 'product_created'
+  | 'product_updated'
+  | 'product_deleted'
+  | 'category_created'
+  | 'category_updated'
+  | 'category_deleted'
+  | 'admin_role_changed'
+  | 'user_created'
+  | 'user_updated'
+  | 'user_deleted'
+  | 'review_created'
+  | 'review_approved'
+  | 'review_deleted'
+  | 'coupon_created'
+  | 'coupon_updated'
+  | 'coupon_deleted'
+  | 'campaign_created'
+  | 'campaign_updated'
+  | 'campaign_deleted'
+  | 'shipping_rule_created'
+  | 'shipping_rule_updated'
+  | 'shipping_rule_deleted'
+  | 'wiki_entry_created'
+  | 'wiki_entry_updated'
+  | 'wiki_entry_deleted'
+  | 'faq_created'
+  | 'faq_updated'
+  | 'faq_deleted';
+
+export type ActivityLog = {
+  id: string;
+  user_id: string | null;
+  user_email: string | null;
+  action: ActivityLogAction;
+  entity_type: string | null;
+  entity_id: string | null;
+  details: Record<string, any>;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
 };

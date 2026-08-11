@@ -28,7 +28,36 @@ export async function checkAdminAccess(userId: string): Promise<boolean> {
     return false;
   }
 
-  return data?.role === 'admin';
+  console.log('Profile role kontrolü:', data?.role); // Debug için
+  return data?.role === 'admin' || data?.role === 'super_admin';
+}
+
+// Master Admin (super_admin) erişim kontrolü
+export async function checkMasterAdminAccess(userId: string): Promise<boolean> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  const authRole =
+    session?.user?.user_metadata?.role ??
+    session?.user?.app_metadata?.role;
+
+  if (authRole === 'super_admin') {
+    return true;
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Master admin erişim kontrolü hatası:', error);
+    return false;
+  }
+
+  return data?.role === 'super_admin';
 }
 
 // Dashboard istatistikleri
@@ -544,5 +573,75 @@ export async function uploadReviewPhoto(file: File): Promise<string> {
     .getPublicUrl(data.path);
 
   return publicUrl;
+}
+
+// =====================================================================
+// 🌸 MASTER ADMIN - KULLANICI YÖNETİMİ
+// =====================================================================
+
+// Tüm kullanıcıları getir
+export async function fetchAllUsers(limit = 100, offset = 0) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (error) throw error;
+  return data || [];
+}
+
+// Kullanıcı rolünü güncelle
+export async function updateUserRole(userId: string, newRole: 'admin' | 'super_admin' | 'user') {
+  console.log('updateUserRole çağrıldı:', userId, newRole); // Debug
+  const { error } = await supabase
+    .from('profiles')
+    .update({ role: newRole })
+    .eq('id', userId);
+
+  if (error) {
+    console.error('updateUserRole hatası:', error);
+    throw error;
+  }
+  console.log('updateUserRole başarılı'); // Debug
+}
+
+// Kullanıcıyı sil (soft delete - active flag)
+export async function softDeleteUser(userId: string) {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ is_active: false })
+    .eq('id', userId);
+
+  if (error) throw error;
+}
+
+// Kullanıcıyı aktif et
+export async function activateUser(userId: string) {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ is_active: true })
+    .eq('id', userId);
+
+  if (error) throw error;
+}
+
+// Kullanıcı istatistikleri
+export async function fetchUserStats() {
+  const [total, admins, superAdmins, active, inactive] = await Promise.all([
+    supabase.from('profiles').select('id', { count: 'exact', head: true }),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin'),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'super_admin'),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', false),
+  ]);
+
+  return {
+    totalUsers: total.count ?? 0,
+    adminCount: admins.count ?? 0,
+    superAdminCount: superAdmins.count ?? 0,
+    activeUsers: active.count ?? 0,
+    inactiveUsers: inactive.count ?? 0,
+  };
 }
 

@@ -43,6 +43,8 @@ import AdminCourierRoutePage from './pages/AdminCourierRoutePage';
 import LegalPages from './pages/LegalPages';
 import CourierDashboardPage from './pages/CourierDashboardPage';
 import CourierLayout from './components/courier/CourierLayout';
+import AdminUsersPage from './pages/AdminUsersPage';
+import AdminActivityLogsPage from './pages/AdminActivityLogsPage';
 
 function App() {
   const { route, navigate } = useRouter();
@@ -570,7 +572,23 @@ function App() {
           </AdminLayout>
         );
 
-      /* 🚚 KURYE ROTALARI */
+      /* � MASTER ADMIN - KULLANICI YÖNETİMİ */
+      case 'admin-users':
+        return (
+          <AdminLayout currentPage="admin-users" navigate={navigate}>
+            <AdminUsersPage navigate={navigate} />
+          </AdminLayout>
+        );
+
+      /* 📋 MASTER ADMIN - ACTIVITY LOGS */
+      case 'admin-activity-logs':
+        return (
+          <AdminLayout currentPage="admin-activity-logs" navigate={navigate}>
+            <AdminActivityLogsPage navigate={navigate} />
+          </AdminLayout>
+        );
+
+      /* �🚚 KURYE ROTALARI */
       case 'courier-dashboard':
       case 'courier-delivered':
       case 'courier-all': {
