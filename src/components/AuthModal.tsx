@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Mail, Lock, User, X, Flower2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { courierLogin } from '../services/courierApi';
+import { getAuthRedirectUrl } from '../config/authConfig';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -46,7 +47,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin,
+        redirectTo: getAuthRedirectUrl(),
       });
 
       setLoading(false);
@@ -113,6 +114,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         password,
         options: {
           data: { full_name: fullName, role: 'customer' },
+          emailRedirectTo: getAuthRedirectUrl(),
         },
       });
 
@@ -121,7 +123,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       if (error) {
         setMessage('❌ ' + error.message);
       } else {
-        setMessage('✅ Kayıt başarılı! Giriş yapabilirsiniz.');
+        setMessage('✅ Kayıt işlemini tamamlamak için e-posta adresinize gelen linke tıklayıp kaydı tamamlayın.');
         setMode('signin');
       }
     } else {
