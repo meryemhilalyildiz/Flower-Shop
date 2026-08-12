@@ -63,7 +63,7 @@ export async function logActivity(params: {
 }): Promise<void> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    
+
     const logData = {
       user_id: params.user_id || user?.id || null,
       user_email: params.user_email || user?.email || null,
@@ -75,9 +75,17 @@ export async function logActivity(params: {
       user_agent: params.user_agent || null,
     };
 
-    await supabase.from('activity_logs').insert(logData);
+    console.log('🔍 Log çağrısı:', params.action, logData); // Debug
+
+    const { error } = await supabase.from('activity_logs').insert(logData);
+
+    if (error) {
+      console.error('❌ Log insert hatası:', error);
+    } else {
+      console.log('✅ Log başarıyla eklendi');
+    }
   } catch (error) {
-    console.error('Activity log kaydı hatası:', error);
+    console.error('❌ Activity log genel hatası:', error);
     // Log hatası uygulama akışını engellememeli
   }
 }

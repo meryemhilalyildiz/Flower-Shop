@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Flower2, Lock, Mail, RefreshCw } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { checkAdminAccess } from '../services/adminApi';
+import { logActivity } from '../services/activityLogService';
 
 interface Props {
   onLoginSuccess: () => void;
@@ -46,12 +47,20 @@ export default function AdminLoginPage({ onLoginSuccess }: Props) {
 
       const isAdmin = await checkAdminAccess(data.user.id);
       console.log('Admin kontrolü sonucu:', isAdmin); // Debug için
-      
+
       if (!isAdmin) {
         await supabase.auth.signOut();
         setError('Bu alana erişim yetkiniz yok.');
         return;
       }
+
+      // Log admin login
+      await logActivity({
+        action: 'login',
+        entity_type: 'admin',
+        entity_id: data.user.id,
+        details: { email: data.user.email },
+      });
 
       handleSuccessfulAdminLogin();
     } catch (err) {

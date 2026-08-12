@@ -3,6 +3,7 @@ import { Mail, Lock, User, X, Flower2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { courierLogin } from '../services/courierApi';
 import { getAuthRedirectUrl } from '../config/authConfig';
+import { logActivity } from '../services/activityLogService';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -142,6 +143,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
         if (profile?.role === 'admin') {
           setMessage('✅ Yönetici girişi başarılı!');
+          console.log('🔥 Admin login - log çağrısı yapılacak'); // Test
+          await logActivity({
+            action: 'login',
+            entity_type: 'admin',
+            entity_id: data.user.id,
+            details: { email: data.user.email, role: 'admin' },
+          });
+          console.log('🔥 Admin login - log çağrısı yapıldı'); // Test
           setTimeout(() => {
             onClose();
             window.location.hash = '#/admin/dashboard';
@@ -150,6 +159,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         }
 
         setMessage('✅ Giriş başarılı!');
+        await logActivity({
+          action: 'login',
+          entity_type: 'user',
+          entity_id: data.user.id,
+          details: { email: data.user.email },
+        });
         setTimeout(() => {
           onClose();
           window.location.hash = '#/magaza';
@@ -159,10 +174,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
       // 🌸 Normal kullanıcı girişi başarısız oldu, kurye kontrolü yap
       const courierResult = await courierLogin(email, password);
-      
+
       if (courierResult.success) {
         setLoading(false);
         setMessage('✅ Kurye girişi başarılı!');
+        await logActivity({
+          action: 'login',
+          entity_type: 'courier',
+          entity_id: courierResult.courierId,
+          details: { email: email },
+        });
         setTimeout(() => {
           onClose();
           window.location.hash = '#/kurye/dashboard';

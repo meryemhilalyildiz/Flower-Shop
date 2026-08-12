@@ -2,6 +2,7 @@ import { supabase } from '../supabaseClient';
 import { updateOrderStatus as adminUpdateOrderStatus } from './adminApi';
 import type { Courier, CourierOrder } from '../types';
 import { fetchStoreSettings } from './shipping';
+import { logActivity } from './activityLogService';
 
 // 🌸 Realtime subscription type
 export type RealtimeSubscription = {
@@ -50,7 +51,16 @@ export async function courierLogin(email: string, password: string): Promise<{ s
 }
 
 // Courier logout
-export function courierLogout() {
+export async function courierLogout() {
+  const courier = getCurrentCourier();
+  if (courier) {
+    await logActivity({
+      action: 'logout',
+      entity_type: 'courier',
+      entity_id: courier.id,
+      details: { email: courier.email },
+    });
+  }
   localStorage.removeItem('courierId');
   localStorage.removeItem('courierName');
   localStorage.removeItem('courierEmail');

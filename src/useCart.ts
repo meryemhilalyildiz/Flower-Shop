@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient';
 import type { CartItem, Product } from './types';
+import { logActivity } from './services/activityLogService';
 
 const RESERVATION_DURATION = 15 * 60 * 1000; // 15 dakika
 
@@ -268,6 +269,14 @@ export function useCart() {
         );
       }
       return [...prev, { product, quantity }];
+    });
+
+    // Log cart add
+    logActivity({
+      action: 'cart_item_added',
+      entity_type: 'cart',
+      entity_id: product.id,
+      details: { product_name: product.name, quantity },
     });
   }, []);
 

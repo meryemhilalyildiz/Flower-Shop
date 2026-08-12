@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { fetchProductsFromSupabase } from '../services/supabaseData';
 import type { Product } from '../types';
-import { 
-  Tag, Plus, Trash2, RefreshCw, Image as ImageIcon, 
-  Users, Calendar, CheckSquare, Square, ShoppingBag, Edit3, X 
+import {
+  Tag, Plus, Trash2, RefreshCw, Image as ImageIcon,
+  Users, Calendar, CheckSquare, Square, ShoppingBag, Edit3, X
 } from 'lucide-react';
+import { logActivity } from '../services/activityLogService';
 
 export type CampaignType = 'percentage' | 'fixed_amount' | 'buy_x_pay_y' | 'second_item_discount';
 
@@ -178,6 +179,21 @@ export default function AdminCampaignsPage() {
     }
 
     if (!error) {
+      if (editingCampaignId) {
+        await logActivity({
+          action: 'campaign_updated',
+          entity_type: 'campaign',
+          entity_id: editingCampaignId,
+          details: { title: form.title },
+        });
+      } else {
+        await logActivity({
+          action: 'campaign_created',
+          entity_type: 'campaign',
+          entity_id: 'new',
+          details: { title: form.title },
+        });
+      }
       resetForm();
       fetchInitialData();
       alert(editingCampaignId ? 'Kampanya başarıyla güncellendi!' : 'Yeni kampanya oluşturuldu!');
@@ -195,6 +211,13 @@ export default function AdminCampaignsPage() {
     if (error) {
       alert('Güncellenirken hata oluştu: ' + error.message);
       fetchInitialData();
+    } else {
+      await logActivity({
+        action: 'campaign_toggled',
+        entity_type: 'campaign',
+        entity_id: id,
+        details: { is_active: nextStatus },
+      });
     }
   };
 
@@ -205,6 +228,12 @@ export default function AdminCampaignsPage() {
     if (error) {
       alert('Silinirken hata oluştu: ' + error.message);
       fetchInitialData();
+    } else {
+      await logActivity({
+        action: 'campaign_deleted',
+        entity_type: 'campaign',
+        entity_id: id,
+      });
     }
   };
 

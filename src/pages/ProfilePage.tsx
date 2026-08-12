@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { MapPin, Phone, Mail, Lock, Package, ArrowRight, Trash2, Plus, Shield } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { logActivity } from '../services/activityLogService';
 
 // 🗺️ Leaflet Harita Importları
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -261,6 +262,12 @@ export default function ProfilePage() {
       if (error) throw error;
 
       if (data) {
+        await logActivity({
+          action: 'address_added',
+          entity_type: 'address',
+          entity_id: data[0].id,
+          details: { title: newTitle },
+        });
         setSavedAddresses([...savedAddresses, data[0]]);
         setNewTitle('');
         setNewAddressText('');
@@ -283,6 +290,12 @@ export default function ProfilePage() {
         .eq('id', id);
 
       if (error) throw error;
+
+      await logActivity({
+        action: 'address_deleted',
+        entity_type: 'address',
+        entity_id: id,
+      });
 
       setSavedAddresses(savedAddresses.filter(addr => addr.id !== id));
       alert('🗑️ Adres silindi.');
