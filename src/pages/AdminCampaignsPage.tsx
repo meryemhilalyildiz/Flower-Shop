@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { fetchProductsFromSupabase } from '../services/supabaseData';
 import type { Product } from '../types';
-import { 
-  Tag, Plus, Trash2, RefreshCw, Image as ImageIcon, 
-  Users, Calendar, CheckSquare, Square, ShoppingBag, Edit3, X 
+import {
+  Tag, Plus, Trash2, RefreshCw, Image as ImageIcon,
+  Users, Calendar, CheckSquare, Square, ShoppingBag, Edit3, X
 } from 'lucide-react';
+import { logAdminAction } from '../services/activityLogService';
 
 export type CampaignType = 'percentage' | 'fixed_amount' | 'buy_x_pay_y' | 'second_item_discount';
 
@@ -178,6 +179,11 @@ export default function AdminCampaignsPage() {
     }
 
     if (!error) {
+      if (editingCampaignId) {
+        await logAdminAction('campaign_updated', 'campaign', editingCampaignId, { title: form.title });
+      } else {
+        await logAdminAction('campaign_created', 'campaign', 'new', { title: form.title });
+      }
       resetForm();
       fetchInitialData();
       alert(editingCampaignId ? 'Kampanya başarıyla güncellendi!' : 'Yeni kampanya oluşturuldu!');
@@ -195,6 +201,8 @@ export default function AdminCampaignsPage() {
     if (error) {
       alert('Güncellenirken hata oluştu: ' + error.message);
       fetchInitialData();
+    } else {
+      await logAdminAction('campaign_toggled', 'campaign', id, { is_active: nextStatus });
     }
   };
 
@@ -205,6 +213,8 @@ export default function AdminCampaignsPage() {
     if (error) {
       alert('Silinirken hata oluştu: ' + error.message);
       fetchInitialData();
+    } else {
+      await logAdminAction('campaign_deleted', 'campaign', id);
     }
   };
 

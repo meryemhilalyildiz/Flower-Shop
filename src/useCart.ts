@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient';
 import type { CartItem, Product } from './types';
+import { logAdminAction } from './services/activityLogService';
 
 const RESERVATION_DURATION = 15 * 60 * 1000; // 15 dakika
 
@@ -269,6 +270,9 @@ export function useCart() {
       }
       return [...prev, { product, quantity }];
     });
+
+    // Log cart add
+    logAdminAction('cart_item_added', 'cart', product.id, { product_name: product.name, quantity });
   }, []);
 
   const removeItem = useCallback((productId: string) => {

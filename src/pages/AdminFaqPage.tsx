@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { HelpCircle, Plus, Edit2, Trash2, Check, X, Eye, EyeOff, Save, RefreshCw } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { usePageContent } from '../hooks/usePageContent';
+import { logAdminAction } from '../services/activityLogService';
 
 interface FAQ {
   id: string;
@@ -129,8 +130,10 @@ export default function AdminFaqPage() {
 
     if (editingFaq) {
       await supabase.from('faqs').update(formData).eq('id', editingFaq.id);
+      await logAdminAction('faq_updated', 'faq', editingFaq.id, { question: formData.question });
     } else {
       await supabase.from('faqs').insert([formData]);
+      await logAdminAction('faq_created', 'faq', 'new', { question: formData.question });
     }
 
     setIsModalOpen(false);
@@ -140,12 +143,14 @@ export default function AdminFaqPage() {
   const handleDelete = async (id: string) => {
     if (confirm('Bu soruyu silmek istediğinize emin misiniz?')) {
       await supabase.from('faqs').delete().eq('id', id);
+      await logAdminAction('faq_deleted', 'faq', id);
       fetchFaqs();
     }
   };
 
   const handleToggleActive = async (faq: FAQ) => {
     await supabase.from('faqs').update({ is_active: !faq.is_active }).eq('id', faq.id);
+    await logAdminAction('faq_toggled', 'faq', faq.id, { is_active: !faq.is_active });
     fetchFaqs();
   };
 

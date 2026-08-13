@@ -1,30 +1,31 @@
 import { supabase } from '../supabaseClient';
 
-export type ActivityLogAction = 
-  | 'login' 
-  | 'logout' 
-  | 'order_created' 
-  | 'order_updated' 
-  | 'order_cancelled' 
-  | 'product_created' 
-  | 'product_updated' 
-  | 'product_deleted' 
-  | 'category_created' 
-  | 'category_updated' 
-  | 'category_deleted' 
-  | 'admin_role_changed' 
-  | 'user_created' 
-  | 'user_updated' 
-  | 'user_deleted' 
-  | 'review_created' 
-  | 'review_approved' 
-  | 'review_deleted' 
-  | 'coupon_created' 
-  | 'coupon_updated' 
-  | 'coupon_deleted' 
-  | 'campaign_created' 
-  | 'campaign_updated' 
+export type ActivityLogAction =
+  | 'login'
+  | 'logout'
+  | 'order_created'
+  | 'order_updated'
+  | 'order_cancelled'
+  | 'product_created'
+  | 'product_updated'
+  | 'product_deleted'
+  | 'category_created'
+  | 'category_updated'
+  | 'category_deleted'
+  | 'admin_role_changed'
+  | 'user_created'
+  | 'user_updated'
+  | 'user_deleted'
+  | 'review_created'
+  | 'review_approved'
+  | 'review_deleted'
+  | 'coupon_created'
+  | 'coupon_updated'
+  | 'coupon_deleted'
+  | 'campaign_created'
+  | 'campaign_updated'
   | 'campaign_deleted'
+  | 'campaign_toggled'
   | 'shipping_rule_created'
   | 'shipping_rule_updated'
   | 'shipping_rule_deleted'
@@ -33,7 +34,18 @@ export type ActivityLogAction =
   | 'wiki_entry_deleted'
   | 'faq_created'
   | 'faq_updated'
-  | 'faq_deleted';
+  | 'faq_deleted'
+  | 'faq_toggled'
+  | 'cart_item_added'
+  | 'favorite_added'
+  | 'favorite_removed'
+  | 'address_added'
+  | 'address_deleted'
+  | 'courier_assigned'
+  | 'courier_unassigned'
+  | 'bulk_courier_assigned'
+  | 'courier_created'
+  | 'courier_deleted';
 
 export interface ActivityLog {
   id: string;
@@ -63,7 +75,7 @@ export async function logActivity(params: {
 }): Promise<void> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    
+
     const logData = {
       user_id: params.user_id || user?.id || null,
       user_email: params.user_email || user?.email || null,
@@ -77,7 +89,7 @@ export async function logActivity(params: {
 
     await supabase.from('activity_logs').insert(logData);
   } catch (error) {
-    console.error('Activity log kaydı hatası:', error);
+    console.error('❌ Activity log genel hatası:', error);
     // Log hatası uygulama akışını engellememeli
   }
 }
@@ -146,8 +158,8 @@ export async function fetchActionActivityLogs(action: ActivityLogAction, limit =
  * Tarih aralığına göre logları getir
  */
 export async function fetchActivityLogsByDateRange(
-  startDate: string, 
-  endDate: string, 
+  startDate: string,
+  endDate: string,
   limit = 100
 ): Promise<ActivityLog[]> {
   const { data, error } = await supabase
@@ -160,4 +172,68 @@ export async function fetchActivityLogsByDateRange(
 
   if (error) throw error;
   return data || [];
+}
+
+/**
+ * Otomatik loglama wrapper - Genel amaçlı
+ * Tüm DB işlemlerini otomatik loglar
+ */
+export function withAutoLog<T extends (...args: any[]) => Promise<any>>(
+  table: string,
+  operation: 'create' | 'update' | 'delete',
+  fn: T
+): T {
+  return (async (...args: any[]) => {
+    const result = await fn(...args);
+
+    if (!result.error && result.data) {
+      const action = `${table}_${operation === 'create' ? 'created' : operation === 'update' ? 'updated' : 'deleted'}`;
+      const entity_id = Array.isArray(result.data) ? 'bulk' : result.data?.id || 'unknown';
+
+      await logActivity({
+        action: action as ActivityLogAction,
+        entity_type: table,
+        entity_id,
+        details: { operation, args },
+      });
+    }
+
+    return result;
+  }) as T;
+}
+
+/**
+ * Kullanıcı oturum yönetimi için otomatik loglama
+ */
+export async function logUserAction(action: 'login' | 'logout', userId?: string, email?: string) {
+  await logActivity({
+    action,
+    entity_type: 'user',
+    entity_id: userId,
+    details: { email },
+  });
+}
+
+/**
+ * Sipariş işlemleri için otomatik loglama
+ */
+export async function logOrderAction(action: 'order_created' | 'order_updated' | 'order_cancelled', orderId: string, details?: Record<string, any>) {
+  await logActivity({
+    action,
+    entity_type: 'order',
+    entity_id: orderId,
+    details,
+  });
+}
+
+/**
+ * Admin işlemleri için otomatik loglama
+ */
+export async function logAdminAction(action: ActivityLogAction, entityType: string, entityId: string, details?: Record<string, any>) {
+  await logActivity({
+    action,
+    entity_type: entityType,
+    entity_id: entityId,
+    details,
+  });
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { Plus, Trash2, Ticket, RefreshCw, Calendar, Users, Edit3 } from 'lucide-react';
+import { logAdminAction } from '../services/activityLogService';
 
 export default function AdminCouponsPage() {
   const [coupons, setCoupons] = useState<any[]>([]);
@@ -54,6 +55,7 @@ export default function AdminCouponsPage() {
       if (error) {
         alert('Kupon güncellenirken hata: ' + error.message);
       } else {
+        await logAdminAction('coupon_updated', 'coupon', editingCoupon.id, { code: code.toUpperCase().trim() });
         alert('✅ Kupon başarıyla güncellendi!');
         resetForm();
         fetchCoupons();
@@ -64,7 +66,7 @@ export default function AdminCouponsPage() {
         {
           code: code.toUpperCase().trim(),
           discount_type: discountType,
-          discount_amount: Number(discountValue),
+          discount_value: Number(discountValue),
           min_order_amount: Number(minOrder) || 0,
           usage_limit: Number(maxUses),
           used_count: 0,
@@ -76,6 +78,7 @@ export default function AdminCouponsPage() {
       if (error) {
         alert('Kupon eklenirken hata: ' + error.message);
       } else {
+        await logAdminAction('coupon_created', 'coupon', 'new', { code: code.toUpperCase().trim() });
         alert('🎉 Kupon başarıyla oluşturuldu!');
         resetForm();
         fetchCoupons();
@@ -106,7 +109,10 @@ export default function AdminCouponsPage() {
   const handleDeleteCoupon = async (id: string) => {
     if (!confirm('Bu kuponu silmek istediğinize emin misiniz?')) return;
     const { error } = await supabase.from('coupons').delete().eq('id', id);
-    if (!error) fetchCoupons();
+    if (!error) {
+      await logAdminAction('coupon_deleted', 'coupon', id);
+      fetchCoupons();
+    }
   };
 
   return (

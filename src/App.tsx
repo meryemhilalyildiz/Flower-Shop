@@ -8,6 +8,7 @@ import {
   getDiscountedProducts,
 } from './data';
 import { fetchCategoriesFromSupabase, fetchProductsFromSupabase } from './services/supabaseData';
+import { logUserAction, logOrderAction } from './services/activityLogService';
 import type { Product, OrderInfo } from './types';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -79,8 +80,10 @@ function App() {
     loadData();
 
     // 🌸 OTURUM DURUMU DEĞİŞTİĞİNDE ANASAYFAYA YÖNLENDİRME
-    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') {
+        // Logout log kaydı
+        await logUserAction('logout', session?.user?.id, session?.user?.email);
         navigate({ name: 'home' });
       }
     });
@@ -240,6 +243,13 @@ function App() {
 
       setOrders((prev) => ({ ...prev, [orderId]: order }));
       cart.clearCart();
+
+      // Log order creation
+      await logOrderAction('order_created', orderId, {
+        total_amount: totalAmount,
+        recipient_name: orderData.recipientName || orderData.recipient_name,
+        item_count: orderData.items?.length || 0,
+      });
 
       return orderId;
     },

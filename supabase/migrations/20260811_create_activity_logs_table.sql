@@ -17,18 +17,16 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 -- RLS Politikaları
 ALTER TABLE activity_logs ENABLE ROW LEVEL SECURITY;
 
--- Sadece super_admin'lar logları görebilir
-CREATE POLICY "Activity logs only viewable by super_admin" 
-ON activity_logs 
-FOR SELECT 
+-- Super admin'ler tüm logları görebilir (auth metadata kontrolü ile)
+CREATE POLICY "Activity logs viewable by super_admin"
+ON activity_logs
+FOR SELECT
 USING (
-  auth.uid() IN (
-    SELECT id FROM profiles WHERE role = 'super_admin'
-  )
+  (SELECT role FROM profiles WHERE id = auth.uid()) = 'super_admin'
 );
 
--- Supabase fonksiyonları log yazabilir
-CREATE POLICY "Activity logs can be inserted by service role"
+-- Herkes log ekleyebilir (kullanıcı işlemleri için)
+CREATE POLICY "Anyone can insert activity logs"
 ON activity_logs
 FOR INSERT
 WITH CHECK (true);

@@ -3,6 +3,7 @@ import { Mail, Lock, User, X, Flower2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { courierLogin } from '../services/courierApi';
 import { getAuthRedirectUrl } from '../config/authConfig';
+import { logUserAction } from '../services/activityLogService';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -140,8 +141,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
         setLoading(false);
 
-        if (profile?.role === 'admin') {
+        if (profile?.role === 'admin' || profile?.role === 'super_admin') {
           setMessage('✅ Yönetici girişi başarılı!');
+          await logUserAction('login', data.user.id, data.user.email);
           setTimeout(() => {
             onClose();
             window.location.hash = '#/admin/dashboard';
@@ -150,6 +152,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         }
 
         setMessage('✅ Giriş başarılı!');
+        await logUserAction('login', data.user.id, data.user.email);
         setTimeout(() => {
           onClose();
           window.location.hash = '#/magaza';
@@ -159,10 +162,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
       // 🌸 Normal kullanıcı girişi başarısız oldu, kurye kontrolü yap
       const courierResult = await courierLogin(email, password);
-      
+
       if (courierResult.success) {
         setLoading(false);
         setMessage('✅ Kurye girişi başarılı!');
+        await logUserAction('login', courierResult.courierId, email);
         setTimeout(() => {
           onClose();
           window.location.hash = '#/kurye/dashboard';
