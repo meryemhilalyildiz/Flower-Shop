@@ -6,7 +6,7 @@ import {
   Tag, Plus, Trash2, RefreshCw, Image as ImageIcon,
   Users, Calendar, CheckSquare, Square, ShoppingBag, Edit3, X
 } from 'lucide-react';
-import { logActivity } from '../services/activityLogService';
+import { logAdminAction } from '../services/activityLogService';
 
 export type CampaignType = 'percentage' | 'fixed_amount' | 'buy_x_pay_y' | 'second_item_discount';
 
@@ -180,19 +180,9 @@ export default function AdminCampaignsPage() {
 
     if (!error) {
       if (editingCampaignId) {
-        await logActivity({
-          action: 'campaign_updated',
-          entity_type: 'campaign',
-          entity_id: editingCampaignId,
-          details: { title: form.title },
-        });
+        await logAdminAction('campaign_updated', 'campaign', editingCampaignId, { title: form.title });
       } else {
-        await logActivity({
-          action: 'campaign_created',
-          entity_type: 'campaign',
-          entity_id: 'new',
-          details: { title: form.title },
-        });
+        await logAdminAction('campaign_created', 'campaign', 'new', { title: form.title });
       }
       resetForm();
       fetchInitialData();
@@ -212,12 +202,7 @@ export default function AdminCampaignsPage() {
       alert('Güncellenirken hata oluştu: ' + error.message);
       fetchInitialData();
     } else {
-      await logActivity({
-        action: 'campaign_toggled',
-        entity_type: 'campaign',
-        entity_id: id,
-        details: { is_active: nextStatus },
-      });
+      await logAdminAction('campaign_toggled', 'campaign', id, { is_active: nextStatus });
     }
   };
 
@@ -229,11 +214,7 @@ export default function AdminCampaignsPage() {
       alert('Silinirken hata oluştu: ' + error.message);
       fetchInitialData();
     } else {
-      await logActivity({
-        action: 'campaign_deleted',
-        entity_type: 'campaign',
-        entity_id: id,
-      });
+      await logAdminAction('campaign_deleted', 'campaign', id);
     }
   };
 

@@ -1,6 +1,6 @@
 import { supabase } from '../supabaseClient';
 import { generateOrderEmailHtml } from './emailService';
-import { logActivity } from './activityLogService';
+import { logAdminAction, logOrderAction } from './activityLogService';
 
 // Admin erişim kontrolü
 export async function checkAdminAccess(userId: string): Promise<boolean> {
@@ -149,12 +149,7 @@ export async function addCategory(name: string, slug: string, image?: string) {
   if (error) throw error;
 
   // Log category creation
-  await logActivity({
-    action: 'category_created',
-    entity_type: 'category',
-    entity_id: insertData.id,
-    details: { name, slug },
-  });
+  await logAdminAction('category_created', 'category', insertData.id, { name, slug });
 }
 
 // Kategori güncelle
@@ -165,12 +160,7 @@ export async function updateCategory(id: string, name: string, slug: string, ima
   if (error) throw error;
 
   // Log category update
-  await logActivity({
-    action: 'category_updated',
-    entity_type: 'category',
-    entity_id: id,
-    details: { name, slug },
-  });
+  await logAdminAction('category_updated', 'category', id, { name, slug });
 }
 
 // Kategori sil
@@ -179,11 +169,7 @@ export async function deleteCategory(id: string) {
   if (error) throw error;
 
   // Log category deletion
-  await logActivity({
-    action: 'category_deleted',
-    entity_type: 'category',
-    entity_id: id,
-  });
+  await logAdminAction('category_deleted', 'category', id);
 }
 
 // Kategori görseli yükle (Supabase Storage - 'categories' bucket)
@@ -245,12 +231,7 @@ export async function addProduct(productData: any) {
   if (error) throw error;
 
   // Log product creation
-  await logActivity({
-    action: 'product_created',
-    entity_type: 'product',
-    entity_id: productData.id,
-    details: { name: productData.name, price: productData.price },
-  });
+  await logAdminAction('product_created', 'product', productData.id, { name: productData.name, price: productData.price });
 }
 
 export async function updateProduct(id: string, updates: any) {
@@ -258,12 +239,7 @@ export async function updateProduct(id: string, updates: any) {
   if (error) throw error;
 
   // Log product update
-  await logActivity({
-    action: 'product_updated',
-    entity_type: 'product',
-    entity_id: id,
-    details: { updates },
-  });
+  await logAdminAction('product_updated', 'product', id, { updates });
 }
 
 export async function deleteProduct(id: string) {
@@ -271,11 +247,7 @@ export async function deleteProduct(id: string) {
   if (error) throw error;
 
   // Log product deletion
-  await logActivity({
-    action: 'product_deleted',
-    entity_type: 'product',
-    entity_id: id,
-  });
+  await logAdminAction('product_deleted', 'product', id);
 }
 
 // Tüm siparişler
@@ -322,16 +294,11 @@ export async function updateOrderStatus(
     const updatedOrder = Array.isArray(data) ? data[0] ?? null : data ?? null;
 
     // Log order status update
-    await logActivity({
-      action: 'order_updated',
-      entity_type: 'order',
-      entity_id: id,
-      details: {
-        old_status: normalizedStatus,
-        new_status: normalizedStatus,
-        tracking_number: trackingNumber,
-        cancel_reason: cancelReason,
-      },
+    await logOrderAction('order_updated', id, {
+      old_status: normalizedStatus,
+      new_status: normalizedStatus,
+      tracking_number: trackingNumber,
+      cancel_reason: cancelReason,
     });
 
     // 🌸 MAİLE İPTAL NEDENİNİ PASLAYARAK TETİKLE
@@ -599,15 +566,10 @@ export async function addReview(review: {
   if (error) throw error;
 
   // Log review creation
-  await logActivity({
-    action: 'review_created',
-    entity_type: 'review',
-    entity_id: data.id,
-    details: {
-      product_id: review.product_id,
-      user_name: review.user_name,
-      rating: review.rating,
-    },
+  await logAdminAction('review_created', 'review', data.id, {
+    product_id: review.product_id,
+    user_name: review.user_name,
+    rating: review.rating,
   });
 
   return data;
@@ -625,12 +587,7 @@ export async function updateReviewApproval(id: string, isApproved: boolean): Pro
   if (error) throw error;
 
   // Log review approval
-  await logActivity({
-    action: 'review_approved',
-    entity_type: 'review',
-    entity_id: id,
-    details: { is_approved: isApproved },
-  });
+  await logAdminAction('review_approved', 'review', id, { is_approved: isApproved });
 
   return data;
 }
@@ -641,11 +598,7 @@ export async function deleteReview(id: string): Promise<void> {
   if (error) throw error;
 
   // Log review deletion
-  await logActivity({
-    action: 'review_deleted',
-    entity_type: 'review',
-    entity_id: id,
-  });
+  await logAdminAction('review_deleted', 'review', id);
 }
 
 // Yorum fotoğrafı yükle (reviews storage bucket)

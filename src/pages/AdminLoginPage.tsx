@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Flower2, Lock, Mail, RefreshCw } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { checkAdminAccess } from '../services/adminApi';
-import { logActivity } from '../services/activityLogService';
+import { logUserAction } from '../services/activityLogService';
 
 interface Props {
   onLoginSuccess: () => void;
@@ -55,12 +55,7 @@ export default function AdminLoginPage({ onLoginSuccess }: Props) {
       }
 
       // Log admin login
-      await logActivity({
-        action: 'login',
-        entity_type: 'admin',
-        entity_id: data.user.id,
-        details: { email: data.user.email },
-      });
+      await logUserAction('login', data.user.id, data.user.email);
 
       handleSuccessfulAdminLogin();
     } catch (err) {

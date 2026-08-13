@@ -75,15 +75,7 @@ export async function logActivity(params: {
       user_agent: params.user_agent || null,
     };
 
-    console.log('🔍 Log çağrısı:', params.action, logData); // Debug
-
-    const { error } = await supabase.from('activity_logs').insert(logData);
-
-    if (error) {
-      console.error('❌ Log insert hatası:', error);
-    } else {
-      console.log('✅ Log başarıyla eklendi');
-    }
+    await supabase.from('activity_logs').insert(logData);
   } catch (error) {
     console.error('❌ Activity log genel hatası:', error);
     // Log hatası uygulama akışını engellememeli
@@ -154,8 +146,8 @@ export async function fetchActionActivityLogs(action: ActivityLogAction, limit =
  * Tarih aralığına göre logları getir
  */
 export async function fetchActivityLogsByDateRange(
-  startDate: string, 
-  endDate: string, 
+  startDate: string,
+  endDate: string,
   limit = 100
 ): Promise<ActivityLog[]> {
   const { data, error } = await supabase
@@ -168,4 +160,68 @@ export async function fetchActivityLogsByDateRange(
 
   if (error) throw error;
   return data || [];
+}
+
+/**
+ * Otomatik loglama wrapper - Genel amaçlı
+ * Tüm DB işlemlerini otomatik loglar
+ */
+export function withAutoLog<T extends (...args: any[]) => Promise<any>>(
+  table: string,
+  operation: 'create' | 'update' | 'delete',
+  fn: T
+): T {
+  return (async (...args: any[]) => {
+    const result = await fn(...args);
+
+    if (!result.error && result.data) {
+      const action = `${table}_${operation === 'create' ? 'created' : operation === 'update' ? 'updated' : 'deleted'}`;
+      const entity_id = Array.isArray(result.data) ? 'bulk' : result.data?.id || 'unknown';
+
+      await logActivity({
+        action: action as ActivityLogAction,
+        entity_type: table,
+        entity_id,
+        details: { operation, args },
+      });
+    }
+
+    return result;
+  }) as T;
+}
+
+/**
+ * Kullanıcı oturum yönetimi için otomatik loglama
+ */
+export async function logUserAction(action: 'login' | 'logout', userId?: string, email?: string) {
+  await logActivity({
+    action,
+    entity_type: 'user',
+    entity_id: userId,
+    details: { email },
+  });
+}
+
+/**
+ * Sipariş işlemleri için otomatik loglama
+ */
+export async function logOrderAction(action: 'order_created' | 'order_updated' | 'order_cancelled', orderId: string, details?: Record<string, any>) {
+  await logActivity({
+    action,
+    entity_type: 'order',
+    entity_id: orderId,
+    details,
+  });
+}
+
+/**
+ * Admin işlemleri için otomatik loglama
+ */
+export async function logAdminAction(action: ActivityLogAction, entityType: string, entityId: string, details?: Record<string, any>) {
+  await logActivity({
+    action,
+    entity_type: entityType,
+    entity_id: entityId,
+    details,
+  });
 }

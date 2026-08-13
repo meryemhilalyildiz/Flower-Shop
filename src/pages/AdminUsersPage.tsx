@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Users, Shield, Search, Mail, Calendar, Lock, Unlock, Crown, User, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
-import { 
-  fetchAllUsers, 
-  updateUserRole, 
-  softDeleteUser, 
-  activateUser, 
-  fetchUserStats 
+import {
+  fetchAllUsers,
+  updateUserRole,
+  softDeleteUser,
+  activateUser,
+  fetchUserStats
 } from '../services/adminApi';
-import { logActivity } from '../services/activityLogService';
+import { logAdminAction } from '../services/activityLogService';
 import type { UserProfile, UserStats } from '../types';
 import AdminLayout from '../components/admin/AdminLayout';
 import StatCard from '../components/admin/StatCard';
@@ -69,12 +69,7 @@ export default function AdminUsersPage({ navigate }: Props) {
       console.log('Rol değiştirme başlıyor:', userId, newRole); // Debug
       await updateUserRole(userId, newRole);
       console.log('Rol değiştirme başarılı'); // Debug
-      await logActivity({
-        action: 'admin_role_changed',
-        entity_type: 'user',
-        entity_id: userId,
-        details: { new_role: newRole },
-      });
+      await logAdminAction('admin_role_changed', 'user', userId, { new_role: newRole });
       await loadUsers();
       await loadStats();
       setShowRoleModal(false);
@@ -93,12 +88,7 @@ export default function AdminUsersPage({ navigate }: Props) {
     setActionLoading(true);
     try {
       await softDeleteUser(userId);
-      await logActivity({
-        action: 'user_updated',
-        entity_type: 'user',
-        entity_id: userId,
-        details: { status: 'deactivated' },
-      });
+      await logAdminAction('user_updated', 'user', userId, { status: 'deactivated' });
       await loadUsers();
       await loadStats();
     } catch (error) {
@@ -113,12 +103,7 @@ export default function AdminUsersPage({ navigate }: Props) {
     setActionLoading(true);
     try {
       await activateUser(userId);
-      await logActivity({
-        action: 'user_updated',
-        entity_type: 'user',
-        entity_id: userId,
-        details: { status: 'activated' },
-      });
+      await logAdminAction('user_updated', 'user', userId, { status: 'activated' });
       await loadUsers();
       await loadStats();
     } catch (error) {

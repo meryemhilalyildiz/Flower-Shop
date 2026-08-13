@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './supabaseClient';
 import type { Product } from './types';
-import { logActivity } from './services/activityLogService';
+import { logAdminAction } from './services/activityLogService';
 
 const STORAGE_KEY = 'cicekci-favorites';
 
@@ -134,12 +134,7 @@ export function useFavorites() {
       }
 
       // Log favorite add
-      await logActivity({
-        action: 'favorite_added',
-        entity_type: 'favorite',
-        entity_id: productId,
-        details: { product_name: product.name },
-      });
+      await logAdminAction('favorite_added', 'favorite', productId, { product_name: product.name });
     }
 
     return true;
@@ -166,11 +161,7 @@ export function useFavorites() {
         console.warn('Supabase favori silme başarısız:', error.message);
       } else {
         // Log favorite remove
-        await logActivity({
-          action: 'favorite_removed',
-          entity_type: 'favorite',
-          entity_id: productId,
-        });
+        await logAdminAction('favorite_removed', 'favorite', productId);
       }
     }
 

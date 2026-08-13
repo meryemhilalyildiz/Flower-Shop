@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { Plus, Trash2, Ticket, RefreshCw, Calendar, Users, Edit3 } from 'lucide-react';
-import { logActivity } from '../services/activityLogService';
+import { logAdminAction } from '../services/activityLogService';
 
 export default function AdminCouponsPage() {
   const [coupons, setCoupons] = useState<any[]>([]);
@@ -55,12 +55,7 @@ export default function AdminCouponsPage() {
       if (error) {
         alert('Kupon güncellenirken hata: ' + error.message);
       } else {
-        await logActivity({
-          action: 'coupon_updated',
-          entity_type: 'coupon',
-          entity_id: editingCoupon.id,
-          details: { code: code.toUpperCase().trim() },
-        });
+        await logAdminAction('coupon_updated', 'coupon', editingCoupon.id, { code: code.toUpperCase().trim() });
         alert('✅ Kupon başarıyla güncellendi!');
         resetForm();
         fetchCoupons();
@@ -83,12 +78,7 @@ export default function AdminCouponsPage() {
       if (error) {
         alert('Kupon eklenirken hata: ' + error.message);
       } else {
-        await logActivity({
-          action: 'coupon_created',
-          entity_type: 'coupon',
-          entity_id: 'new',
-          details: { code: code.toUpperCase().trim() },
-        });
+        await logAdminAction('coupon_created', 'coupon', 'new', { code: code.toUpperCase().trim() });
         alert('🎉 Kupon başarıyla oluşturuldu!');
         resetForm();
         fetchCoupons();
@@ -120,11 +110,7 @@ export default function AdminCouponsPage() {
     if (!confirm('Bu kuponu silmek istediğinize emin misiniz?')) return;
     const { error } = await supabase.from('coupons').delete().eq('id', id);
     if (!error) {
-      await logActivity({
-        action: 'coupon_deleted',
-        entity_type: 'coupon',
-        entity_id: id,
-      });
+      await logAdminAction('coupon_deleted', 'coupon', id);
       fetchCoupons();
     }
   };

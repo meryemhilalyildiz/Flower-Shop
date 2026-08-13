@@ -6,7 +6,7 @@ import { AuthModal } from './AuthModal';
 import { supabase } from '../supabaseClient';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { checkAdminAccess } from '../services/adminApi';
-import { logActivity } from '../services/activityLogService';
+import { logUserAction } from '../services/activityLogService';
 
 type Props = {
   cartCount: number;
@@ -101,12 +101,7 @@ export default function Header({ cartCount, favoriteCount, navigate, currentRout
   const handleSignOut = async () => {
     try {
       // Log logout before signing out
-      await logActivity({
-        action: 'logout',
-        entity_type: 'user',
-        entity_id: user?.id,
-        details: { email: user?.email },
-      });
+      await logUserAction('logout', user?.id, user?.email);
 
       // 1. Oturumu Kapat
       await supabase.auth.signOut();

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Truck, MapPin, RefreshCw, Car, Bike, Package, ArrowLeft, Clock, CheckCircle, UserPlus, Shield, Trash2, Users, User, Calendar, CheckSquare, Square, ChevronDown, ChevronUp, Map, Mail, X } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import StatusBadge from '../components/admin/StatusBadge';
-import { logActivity } from '../services/activityLogService';
+import { logAdminAction } from '../services/activityLogService';
 
 type Courier = {
   id: string;
@@ -107,12 +107,7 @@ export default function AdminCourierRoutePage() {
 
       if (error) throw error;
 
-      await logActivity({
-        action: 'courier_created',
-        entity_type: 'courier',
-        entity_id: 'new',
-        details: { name: newCourierName, email: newCourierEmail },
-      });
+      await logAdminAction('courier_created', 'courier', 'new', { name: newCourierName, email: newCourierEmail });
 
       alert('✅ Kurye başarıyla eklendi!');
       setNewCourierName('');
@@ -134,11 +129,7 @@ export default function AdminCourierRoutePage() {
       const { error } = await supabase.from('couriers').delete().eq('id', courierId);
       if (error) throw error;
 
-      await logActivity({
-        action: 'courier_deleted',
-        entity_type: 'courier',
-        entity_id: courierId,
-      });
+      await logAdminAction('courier_deleted', 'courier', courierId);
 
       loadData();
     } catch (err: any) {
@@ -179,12 +170,7 @@ export default function AdminCourierRoutePage() {
 
       if (error) throw error;
 
-      await logActivity({
-        action: 'courier_unassigned',
-        entity_type: 'order',
-        entity_id: orderId,
-        details: { removed_courier_id: null },
-      });
+      await logAdminAction('courier_unassigned', 'order', orderId, { removed_courier_id: null });
 
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, courier_id: null, status: updateData.status || o.status } : o));
       alert('✅ Kurye başarıyla kaldırıldı!');
@@ -218,15 +204,10 @@ export default function AdminCourierRoutePage() {
 
       if (error) throw error;
 
-      await logActivity({
-        action: 'courier_assigned',
-        entity_type: 'order',
-        entity_id: selectedOrderForCourier.id,
-        details: {
-          courier_id: selectedCourierId,
-          tracking_code: trackingInput,
-          status: 'shipped',
-        },
+      await logAdminAction('courier_assigned', 'order', selectedOrderForCourier.id, {
+        courier_id: selectedCourierId,
+        tracking_code: trackingInput,
+        status: 'shipped',
       });
 
       setOrders(prev => prev.map(o => o.id === selectedOrderForCourier.id ? { ...o, courier_id: selectedCourierId, status: 'shipped', tracking_code: trackingInput, tracking_number: trackingInput } : o));
@@ -276,16 +257,11 @@ export default function AdminCourierRoutePage() {
 
       if (error) throw error;
 
-      await logActivity({
-        action: 'bulk_courier_assigned',
-        entity_type: 'order',
-        entity_id: 'bulk',
-        details: {
-          courier_id: bulkCourierId,
-          order_count: selectedOrderIds.length,
-          order_ids: selectedOrderIds,
-          tracking_code: bulkTrackingInput,
-        },
+      await logAdminAction('bulk_courier_assigned', 'order', 'bulk', {
+        courier_id: bulkCourierId,
+        order_count: selectedOrderIds.length,
+        order_ids: selectedOrderIds,
+        tracking_code: bulkTrackingInput,
       });
 
       alert(`✅ Seçilen ${selectedOrderIds.length} sipariş kuryeye başarıyla atandı ve kargoya verildi!`);

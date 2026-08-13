@@ -8,7 +8,7 @@ import {
   getDiscountedProducts,
 } from './data';
 import { fetchCategoriesFromSupabase, fetchProductsFromSupabase } from './services/supabaseData';
-import { logActivity } from './services/activityLogService';
+import { logUserAction, logOrderAction } from './services/activityLogService';
 import type { Product, OrderInfo } from './types';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -83,12 +83,7 @@ function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') {
         // Logout log kaydı
-        await logActivity({
-          action: 'logout',
-          entity_type: 'user',
-          entity_id: session?.user?.id,
-          details: { email: session?.user?.email },
-        });
+        await logUserAction('logout', session?.user?.id, session?.user?.email);
         navigate({ name: 'home' });
       }
     });
@@ -250,18 +245,11 @@ function App() {
       cart.clearCart();
 
       // Log order creation
-      console.log('🔥 Sipariş oluşturuluyor - log çağrısı yapılacak'); // Test
-      await logActivity({
-        action: 'order_created',
-        entity_type: 'order',
-        entity_id: orderId,
-        details: {
-          total_amount: totalAmount,
-          recipient_name: orderData.recipientName || orderData.recipient_name,
-          item_count: orderData.items?.length || 0,
-        },
+      await logOrderAction('order_created', orderId, {
+        total_amount: totalAmount,
+        recipient_name: orderData.recipientName || orderData.recipient_name,
+        item_count: orderData.items?.length || 0,
       });
-      console.log('🔥 Sipariş log çağrısı yapıldı'); // Test
 
       return orderId;
     },
